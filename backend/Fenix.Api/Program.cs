@@ -21,12 +21,15 @@ var connectionString = builder.Configuration["SQL_CONNECTION"];
 if (!sqlite && string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("SQL_CONNECTION required for SQL Server.");
 
-var jwtSecret = builder.Configuration["JWT_KEY"] ?? builder.Configuration["ADMIN_KEY"] ?? "";
-if (Encoding.UTF8.GetByteCount(jwtSecret) < 32)
-    throw new InvalidOperationException("Set JWT_KEY to a secure random secret of at least 32 bytes.");
+var configuredJwtKey = builder.Configuration["JWT_KEY"];
+var jwtKeyBytes = string.IsNullOrWhiteSpace(configuredJwtKey)
+    ? System.Security.Cryptography.RandomNumberGenerator.GetBytes(64)
+    : Encoding.UTF8.GetBytes(configuredJwtKey);
+if (jwtKeyBytes.Length < 32)
+    throw new InvalidOperationException("JWT_KEY must contain at least 32 bytes.");
 var issuer = builder.Configuration["JWT_ISSUER"] ?? "FenixERP";
 var audience = builder.Configuration["JWT_AUDIENCE"] ?? "FenixERP.Web";
-var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
+var signingKey = new SymmetricSecurityKey(jwtKeyBytes);
 
 builder.Services.AddDbContext<Store>(options =>
 {
@@ -74,6 +77,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+if (string.IsNullOrWhiteSpace(configuredJwtKey))
+    app.Logger.LogWarning("JWT_KEY is not set. Using an ephemeral demo signing key; all sessions will expire after process restarts.");
 app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
