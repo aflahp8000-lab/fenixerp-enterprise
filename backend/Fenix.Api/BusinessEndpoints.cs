@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Data.SqlClient;
 
 public static class BusinessEndpoints {
- static readonly HashSet<string> Kinds = ["companies","branches","categories","products","customers","suppliers"];
+ static readonly HashSet<string> Kinds = ["companies","branches","categories","products","customers","suppliers","warehouses","units","payment-methods","tax-categories"];
  static async Task<bool> Allowed(Store db, ClaimsPrincipal user, Guid tenantId, string kind, CancellationToken ct) =>
    Kinds.Contains(kind) && Guid.TryParse(user.FindFirstValue("sub"),out var owner) &&
    await db.Tenants.AnyAsync(t=>t.Id==tenantId && t.OwnerUserId==owner && t.IsActive,ct);

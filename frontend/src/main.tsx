@@ -29,6 +29,7 @@ function App() {
       return new Date(value.expiresAt).getTime() > Date.now() ? value : null;
     } catch { return null; }
   });
+  const [page, setPage] = useState('tenants');
   const [mode, setMode] = useState<AuthMode>('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -154,17 +155,17 @@ function App() {
       <aside className="sidebar">
         <div className="sidebar-brand"><span className="brand-icon compact">F</span><strong>FenixERP</strong></div>
         <div className="sidebar-heading">WORKSPACE</div>
-        <div className="nav-item selected">▦ &nbsp; Tenant Management</div>
+        <button className={'nav-item '+(page==='tenants'?'selected':'')} style={{width:'100%',textAlign:'left',border:0,cursor:'pointer',color:'inherit',background:page==='tenants'?'#293959':'transparent'}} onClick={()=>setPage('tenants')}>▦ &nbsp; Tenant Management</button><div className="sidebar-heading">BUSINESS MASTERS</div>{["companies","branches","categories","products","customers","suppliers","warehouses","units","payment-methods","tax-categories"].map(k=><button key={k} className={'nav-item '+(page===k?'selected':'')} style={{width:'100%',textAlign:'left',border:0,cursor:'pointer',color:'inherit',background:page===k?'#293959':'transparent'}} onClick={()=>setPage(k)}>{k.replace(/-/g,' ').replace(/^./,c=>c.toUpperCase())}</button>)}
         <div className="sidebar-bottom"><div className="avatar">{session.fullName.slice(0, 1).toUpperCase()}</div>
           <div className="account"><strong>{session.fullName}</strong><small>{session.email}</small></div></div>
       </aside>
       <div className="page">
         <header className="topbar">
-          <span className="breadcrumb">Workspace <span>/</span> Tenants</span>
+          <span className="breadcrumb">Workspace <span>/</span> {page}</span>
           <button className="outline" onClick={logout}>Sign out</button>
         </header>
         <main className="workspace">
-          <div className="heading"><div><div className="eyebrow dark">TENANT ADMINISTRATION</div>
+          {page==='tenants' ? <><div className="heading"><div><div className="eyebrow dark">TENANT ADMINISTRATION</div>
             <h1>Manage tenants</h1><p className="muted">Create and organize the businesses associated with your account.</p></div></div>
           {error && <p className="alert" role="alert">{error}</p>}
           {notice && <p className="success" role="status">{notice}</p>}
@@ -201,7 +202,7 @@ function App() {
             </table></div>
             {visible.length === 0 && <div className="empty">No tenants found. Create your first tenant above.</div>}
           </section>
-          <Business token={session.token} tenants={tenants}/>
+          </> : <Business key={page} token={session.token} tenants={tenants} initialKind={page}/> }
           <footer className="page-footer">FenixERP · Demo build · Powered by React &amp; ASP.NET Core</footer>
         </main>
       </div>
