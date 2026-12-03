@@ -1,7 +1,2 @@
 # FenixERP
-
-Enterprise multi-tenant ERP and POS SaaS.
-
-Planned stack: ASP.NET Core, React, SQL Server, Docker and GitHub Actions.
-
-Status: repository initialization. Application source and deployment infrastructure are not yet configured.
+Tenant administration starter. Not production certified. Set SQL_CONNECTION and ADMIN_KEY (at least 32 random characters) in the environment. Run backend with dotnet run --project backend/Fenix.Api and frontend with npm install && npm run dev in frontend. API uses an admin key; replace with OIDC/RBAC before public deployment. Database schema is initialized using EnsureCreated for this starter; adopt migrations before production. Never commit secrets. 
