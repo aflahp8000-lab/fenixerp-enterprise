@@ -6,11 +6,20 @@ namespace Fenix.Infrastructure;
 
 public sealed class Store(DbContextOptions<Store> options) : DbContext(options), ITenantRepository, IUnitOfWork
 {
+    public DbSet<BusinessRecord> BusinessRecords => Set<BusinessRecord>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<AppUser> Users => Set<AppUser>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        var records = builder.Entity<BusinessRecord>();
+        records.ToTable("BusinessRecords");
+        records.Property(x=>x.Kind).HasMaxLength(30);
+        records.Property(x=>x.Code).HasMaxLength(40);
+        records.Property(x=>x.Name).HasMaxLength(120);
+        records.Property(x=>x.Details).HasMaxLength(500);
+        records.HasIndex(x=>new {x.TenantId,x.Kind,x.Code}).IsUnique();
+        records.HasOne<Tenant>().WithMany().HasForeignKey(x=>x.TenantId).OnDelete(DeleteBehavior.Cascade);
         var tenants = builder.Entity<Tenant>();
         tenants.ToTable("Tenants");
         tenants.HasKey(t => t.Id);

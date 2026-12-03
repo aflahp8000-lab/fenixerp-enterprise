@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import Business from './Business';
 
 type Tenant = { id: string; name: string; code: string; isActive: boolean; createdAt: string };
 type Session = { token: string; fullName: string; email: string; expiresAt: string };
@@ -200,6 +201,7 @@ function App() {
             </table></div>
             {visible.length === 0 && <div className="empty">No tenants found. Create your first tenant above.</div>}
           </section>
+          <Business token={session.token} tenants={tenants}/>
           <footer className="page-footer">FenixERP · Demo build · Powered by React &amp; ASP.NET Core</footer>
         </main>
       </div>

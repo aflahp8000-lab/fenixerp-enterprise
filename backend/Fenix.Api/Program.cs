@@ -181,6 +181,7 @@ tenants.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal principal,
     TenantCommands commands, CancellationToken ct) =>
     await commands.Delete(UserId(principal), id, ct) ? Results.NoContent() : Results.NotFound());
 
+BusinessEndpoints.Map(app);
 app.MapFallbackToFile("index.html");
 app.Run();
 
@@ -219,6 +220,14 @@ static async Task InitializeDatabase(Store store)
 {
     await store.Database.EnsureCreatedAsync();
     if (!store.Database.IsSqlite()) return;
+    await store.Database.ExecuteSqlRawAsync("""
+      CREATE TABLE IF NOT EXISTS BusinessRecords (
+        Id TEXT PRIMARY KEY NOT NULL, TenantId TEXT NOT NULL, Kind TEXT NOT NULL,
+        Name TEXT NOT NULL, Code TEXT NOT NULL, Details TEXT NOT NULL, IsActive INTEGER NOT NULL,
+        FOREIGN KEY(TenantId) REFERENCES Tenants(Id) ON DELETE CASCADE
+      );
+      """);
+    await store.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS IX_BusinessRecords_TenantId_Kind_Code ON BusinessRecords(TenantId,Kind,Code);");
 
     // Upgrade the original demo database without deleting existing tenant rows.
     await store.Database.ExecuteSqlRawAsync("""
