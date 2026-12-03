@@ -21,6 +21,7 @@ async function request<T>(path: string, method = 'GET', payload?: unknown, token
 }
 
 function App() {
+  const adminPortal = window.location.pathname.startsWith('/admin');
   const [session, setSession] = useState<Session | null>(() => {
     try {
       const previous = sessionStorage.getItem('fenixerp-session');
@@ -29,6 +30,8 @@ function App() {
       return new Date(value.expiresAt).getTime() > Date.now() ? value : null;
     } catch { return null; }
   });
+  const [adminSecret,setAdminSecret]=useState('');
+  const [overview,setOverview]=useState<{users:number;tenants:number;records:number}|null>(null);
   const [page, setPage] = useState('tenants');
   const [mode, setMode] = useState<AuthMode>('login');
   const [fullName, setFullName] = useState('');
@@ -67,13 +70,13 @@ function App() {
 
   function logout() {
     sessionStorage.removeItem('fenixerp-session');
-    setSession(null); setEditing(null); setPassword(''); setError(''); setNotice('');
+    setOverview(null); setAdminSecret(''); setSession(null); setEditing(null); setPassword(''); setError(''); setNotice('');
   }
 
   async function authenticate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await perform(async () => {
-      const signup = mode === 'signup';
+      const signup = !adminPortal && mode === 'signup';
       const answer = await request<Session>(signup ? '/api/auth/register' : '/api/auth/login',
         'POST', signup ? { fullName, email, password } : { email, password });
       sessionStorage.setItem('fenixerp-session', JSON.stringify(answer));
@@ -125,7 +128,7 @@ function App() {
       <div className="auth-side">
         <section className="auth-card">
           <div className="small-logo"><span>F</span> FenixERP</div>
-          <h2>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
+          <h2>{adminPortal ? 'Administrator sign in' : mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
           <p className="muted">{mode === 'signup' ? 'Get started with your own tenant workspace.' : 'Sign in to manage your tenant workspace.'}</p>
           {error && <p className="alert" role="alert">{error}</p>}
           <form onSubmit={authenticate} className="stack">
@@ -139,17 +142,19 @@ function App() {
               placeholder={mode === 'signup' ? 'At least 10 characters' : 'Enter your password'} /></label>
             <button type="submit" className="primary full" disabled={busy}>{busy ? 'Please wait...' : mode === 'signup' ? 'Create account' : 'Sign in'}</button>
           </form>
-          <div className="switch">{mode === 'login' ? 'New to FenixERP?' : 'Already have an account?'}{' '}
+          {!adminPortal && <div className="switch">{mode === 'login' ? 'New to FenixERP?' : 'Already have an account?'}{' '}
             <button className="text-button" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); }}>
               {mode === 'login' ? 'Create an account' : 'Sign in'}
             </button>
-          </div>
+          </div>}
+          <p><a href={adminPortal?"/user":"/admin"}>{adminPortal?"User portal":"Admin portal"}</a></p>
           <p className="fineprint">Portfolio demo · Do not store sensitive business data.</p>
         </section>
       </div>
     </div>
   );
 
+  if(adminPortal) return <div className="page"><header className="topbar"><strong>FenixERP | Platform administration</strong><button className="outline" onClick={logout}>Sign out</button></header><main className="workspace"><h1>Admin dashboard</h1><p><a href="/user">Open user portal</a></p>{error&&<p className="alert">{error}</p>}<section className="panel"><form className="stack" onSubmit={e=>{e.preventDefault();void perform(async()=>{setOverview(null);const res=await fetch('/api/admin/overview',{headers:{Authorization:'Bearer '+session.token,'X-Admin-Secret':adminSecret}});if(!res.ok)throw new Error('Administrator access denied or not configured.');setOverview(await res.json());setAdminSecret('')})}}><label>Administrator access secret<input type="password" required value={adminSecret} onChange={e=>setAdminSecret(e.target.value)}/></label><button className="primary" disabled={busy}>Load platform overview</button></form></section>{overview&&<div className="stats">{Object.entries(overview).map(([k,v])=><div className="stat" key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>}</main></div>;
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -162,7 +167,7 @@ function App() {
       <div className="page">
         <header className="topbar">
           <span className="breadcrumb">Workspace <span>/</span> {page}</span>
-          <button className="outline" onClick={logout}>Sign out</button>
+          <a href="/admin">Admin portal</a><button className="outline" onClick={logout}>Sign out</button>
         </header>
         <main className="workspace">
           {page==='tenants' ? <><div className="heading"><div><div className="eyebrow dark">TENANT ADMINISTRATION</div>

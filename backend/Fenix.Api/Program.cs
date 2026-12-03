@@ -181,6 +181,17 @@ tenants.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal principal,
     TenantCommands commands, CancellationToken ct) =>
     await commands.Delete(UserId(principal), id, ct) ? Results.NoContent() : Results.NotFound());
 
+var admin = app.MapGroup("/api/admin").RequireAuthorization();
+admin.MapGet("/overview", async Task<IResult> (ClaimsPrincipal principal, Store db, IConfiguration config, HttpRequest request, CancellationToken ct) =>
+{
+    var email = config["PLATFORM_ADMIN_EMAIL"];
+    var secret = config["PLATFORM_ADMIN_SECRET"];
+    if (string.IsNullOrWhiteSpace(secret) || secret.Length < 32 || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(request.Headers["X-Admin-Secret"].ToString()))) return Results.StatusCode(403);
+    var id = UserId(principal);
+    if (string.IsNullOrWhiteSpace(email) || !await db.Users.AnyAsync(u => u.Id == id && u.Email == email.Trim().ToLowerInvariant(), ct))
+        return Results.StatusCode(403);
+    return Results.Ok(new { users = await db.Users.CountAsync(ct), tenants = await db.Tenants.CountAsync(ct), records = await db.BusinessRecords.CountAsync(ct) });
+});
 BusinessEndpoints.Map(app);
 app.MapFallbackToFile("index.html");
 app.Run();
