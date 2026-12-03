@@ -20,7 +20,7 @@ Single Docker image builds both backend and frontend. CI builds, tests and runs 
   - `SQLITE_CONNECTION=Data Source=/tmp/fenixerp.db` (optional; this is the default)
   - `ASPNETCORE_ENVIRONMENT=Production`
   - `ASPNETCORE_HTTP_PORTS=8080`
-  - `JWT_KEY`: generate a fresh, private random value of at least 32 **bytes**. Until this is set, the app accepts the existing `ADMIN_KEY` as a migration fallback; rotate it if it has been shared.
+  - `JWT_KEY`: recommended private, random value of at least 32 **bytes** for stable sessions. Without it, the demo generates a fresh ephemeral signing key each time the server starts, and login sessions are reset on restart. The old `ADMIN_KEY` is not used for authentication; rotate any previously exposed value.
 - No email/passwords or API tokens belong in GitHub source control.
 
 ## API
